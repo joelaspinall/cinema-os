@@ -33,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -78,6 +79,7 @@ fun PosterGrid(films: List<Film>, open: (Film) -> Unit, onNearEnd: (() -> Unit)?
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         state = state,
+        modifier = Modifier.focusRestorer(),
         contentPadding = PaddingValues(start = 64.dp, end = 64.dp, top = 16.dp, bottom = 60.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
@@ -127,6 +129,7 @@ fun BrowseTab(vm: AppViewModel, serviceId: String, open: (Film) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         LazyRow(
             state = rememberLazyListState(),
+            modifier = Modifier.focusRestorer(),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

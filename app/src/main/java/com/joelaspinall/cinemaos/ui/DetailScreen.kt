@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -93,7 +94,7 @@ fun DetailScreen(vm: AppViewModel, film: Film, open: (Film) -> Unit, play: (Film
     Box(Modifier.fillMaxSize()) {
         Backdrop(if (f.backdrop != null) f else film, dim = 0.15f)
         Glide(PivotColumn) {
-        LazyColumn(contentPadding = PaddingValues(top = 150.dp, bottom = 60.dp)) {
+        LazyColumn(Modifier.focusRestorer(), contentPadding = PaddingValues(top = 150.dp, bottom = 60.dp)) {
             item {
                 Row(Modifier.padding(horizontal = SafeX)) {
                     Column(Modifier.width(760.dp)) {
@@ -193,6 +194,7 @@ fun DetailScreen(vm: AppViewModel, film: Film, open: (Film) -> Unit, play: (Film
             }
             item {
                 LazyRow(
+                    Modifier.focusRestorer(),
                     contentPadding = PaddingValues(horizontal = SafeX, vertical = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

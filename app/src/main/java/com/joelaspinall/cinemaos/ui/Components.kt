@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -225,6 +226,7 @@ fun FilmRow(
         Glide(PivotRow) {
             LazyRow(
                 state = rememberLazyListState(),
+                modifier = Modifier.focusRestorer(),
                 contentPadding = PaddingValues(start = SafeX, end = SafeX, top = 14.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {

@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,7 +93,7 @@ fun Immersive(
             }
             // Row title (about 30dp) + room for the selected card to grow, above each focused card.
             GlideBelow(56.dp) {
-                LazyColumn(Modifier.weight(1f), state = rememberLazyListState(), contentPadding = PaddingValues(bottom = 80.dp)) {
+                LazyColumn(Modifier.weight(1f).focusRestorer(), state = rememberLazyListState(), contentPadding = PaddingValues(bottom = 80.dp)) {
                     if (top != null) item { top() }
                     items(rows, key = { it.first }) { (title, films) ->
                         FilmRow(title, films, onOpen = open, onFocus = { focused = it; focusedRow = title }, cardWidth = 250.dp)
