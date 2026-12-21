@@ -31,27 +31,38 @@ data class Service(
     /** Wikidata property holding this service's own ID for a film. */
     val wikidataProp: String?,
     val urlFor: (String) -> String,
-)
+    /** Other links to the same film page, tried when the app doesn't take [urlFor]'s. */
+    val altUrlsFor: (String) -> List<String> = { emptyList() },
+) {
+    fun linksFor(id: String): List<String> = listOf(urlFor(id)) + altUrlsFor(id)
+}
 
 val SERVICES = listOf(
     Service(
         "netflix", "Netflix", listOf("netflix"), listOf("netflix"), "P1874",
-    ) { "https://www.netflix.com/title/$it" },
+        urlFor = { "https://www.netflix.com/title/$it" },
+        altUrlsFor = { listOf("nflx://www.netflix.com/title/$it") },
+    ),
     Service(
         "prime", "Prime Video", listOf("amazon prime video"), listOf("prime video", "amazon prime"), "P8055",
-    ) { id ->
-        if (id.startsWith("amzn1.")) "https://www.primevideo.com/detail?gti=$id"
-        else "https://www.primevideo.com/detail/$id"
-    },
+        urlFor = { id ->
+            if (id.startsWith("amzn1.")) "https://www.primevideo.com/detail?gti=$id"
+            else "https://www.primevideo.com/detail/$id"
+        },
+    ),
     Service(
         "disney", "Disney+", listOf("disney plus", "disney+"), listOf("disney+", "disney plus"), "P7595",
-    ) { "https://www.disneyplus.com/movies/-/$it" },
+        urlFor = { "https://www.disneyplus.com/movies/-/$it" },
+    ),
     Service(
         "hbo", "HBO Max", listOf("hbo max", "max"), listOf("hbo max", "max"), "P8298",
-    ) { "https://play.hbomax.com/movie/$it" },
+        urlFor = { "https://play.hbomax.com/movie/$it" },
+    ),
     Service(
         "apple", "Apple TV", listOf("apple tv"), listOf("apple tv"), "P9586",
-    ) { "https://tv.apple.com/gb/movie/$it" },
+        urlFor = { "https://tv.apple.com/gb/movie/$it" },
+        altUrlsFor = { listOf("https://tv.apple.com/movie/$it") },
+    ),
 )
 
 fun serviceById(id: String) = SERVICES.firstOrNull { it.id == id }

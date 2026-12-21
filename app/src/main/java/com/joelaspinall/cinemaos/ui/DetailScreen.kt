@@ -61,6 +61,8 @@ fun DetailScreen(vm: AppViewModel, film: Film, open: (Film) -> Unit, play: (Film
     val providers by produceState<Tmdb.ProviderInfo?>(null, film) {
         value = id?.let { runCatching { c.tmdb.providers(it) }.getOrNull() }
     }
+    // Find each service's own ID for the film now, so "Watch on…" can go straight to it.
+    LaunchedEffect(film) { id?.let { runCatching { c.launcher.prefetch(it) } } }
     val related by produceState(emptyList<Film>(), film) {
         value = id?.let { runCatching { c.tmdb.recommendations(it) }.getOrNull() }.orEmpty()
     }
