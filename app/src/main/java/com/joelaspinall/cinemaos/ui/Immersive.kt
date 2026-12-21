@@ -63,6 +63,15 @@ fun Immersive(
     var focused by remember { mutableStateOf<Film?>(null) }
     var focusedRow by remember { mutableStateOf<String?>(null) }
     val film = focused ?: featured
+    // The backdrop only follows focus once it has rested on a film, so flicking along a row
+    // doesn't load a full-screen image for every card. The first focus (also after Back) is instant.
+    var backdropFilm by remember { mutableStateOf<Film?>(null) }
+    var firstFocus by remember { mutableStateOf(true) }
+    LaunchedEffect(focused) {
+        val f = focused ?: return@LaunchedEffect
+        if (firstFocus) firstFocus = false else delay(350)
+        backdropFilm = f
+    }
     val context = LocalContext.current
 
     // Preload title artwork for the first cards of every row.
@@ -78,7 +87,7 @@ fun Immersive(
     }
 
     Box(Modifier.fillMaxSize()) {
-        Backdrop(film)
+        Backdrop(backdropFilm ?: featured)
         Column(Modifier.fillMaxSize().padding(top = 80.dp)) {
             Box(Modifier.fillMaxWidth().height(PanelHeight).padding(start = SafeX, bottom = 8.dp), contentAlignment = Alignment.BottomStart) {
                 if (film != null) {
