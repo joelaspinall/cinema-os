@@ -32,7 +32,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.joelaspinall.cinemaos.BuildConfig.DEBUG) takeTestKeys()
         setContent { CinemaTheme { Root(vm) } }
+    }
+
+    /**
+     * Test builds only (the screenshot job on GitHub): keys passed in when the app is started,
+     * saved before anything loads. The release build never runs this.
+     */
+    private fun takeTestKeys() {
+        val tmdb = intent.getStringExtra("tmdb_token")?.trim().orEmpty()
+        val omdb = intent.getStringExtra("omdb_key")?.trim().orEmpty()
+        if (tmdb.isEmpty() && omdb.isEmpty()) return
+        (application as com.joelaspinall.cinemaos.CinemaApp).store.updateSettings { s ->
+            s.copy(
+                tmdbToken = tmdb.ifEmpty { s.tmdbToken },
+                omdbKey = omdb.ifEmpty { s.omdbKey },
+            )
+        }
     }
 
     override fun onResume() {
