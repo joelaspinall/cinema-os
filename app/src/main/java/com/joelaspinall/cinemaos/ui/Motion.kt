@@ -1,12 +1,8 @@
 package com.joelaspinall.cinemaos.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,7 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -77,16 +73,10 @@ fun GlideBelow(top: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit
 
 /**
  * Full-screen backdrop behind Home, Plex and film pages. Crossfades between films and
- * drifts very slowly, like the Apple TV app, then fades into the black page.
+ * settles in gently, like the Apple TV app, then fades into the black page.
  */
 @Composable
 fun Backdrop(film: Film?, dim: Float = 0f) {
-    val drift = rememberInfiniteTransition(label = "drift")
-    val scale by drift.animateFloat(
-        initialValue = 1.0f, targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "scale",
-    )
     Box(Modifier.fillMaxSize().background(Bg)) {
         AnimatedContent(
             targetState = Art.backdrop(film?.backdrop),
@@ -94,11 +84,14 @@ fun Backdrop(film: Film?, dim: Float = 0f) {
             label = "backdrop",
         ) { url ->
             if (url != null) {
+                // Each new picture settles from slightly zoomed in, then stays still.
+                val scale = remember(url) { Animatable(1.04f) }
+                LaunchedEffect(url) { scale.animateTo(1f, tween(1200, easing = Ease)) }
                 AsyncImage(
                     model = url,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale },
+                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale.value; scaleY = scale.value },
                 )
             } else {
                 Box(Modifier.fillMaxSize())
