@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -52,7 +53,6 @@ import com.joelaspinall.cinemaos.data.Art
 import com.joelaspinall.cinemaos.data.Film
 import com.joelaspinall.cinemaos.data.StoreData
 import com.joelaspinall.cinemaos.data.filmKey
-import kotlinx.coroutines.delay
 
 /** What Joel has seen and how he rated it, worked out once for every poster on screen. */
 class Marks(data: StoreData) {
@@ -102,12 +102,12 @@ private fun restoreFocus(restoreId: String?): Modifier {
     val mem = LocalFocusMemory.current
     LaunchedEffect(Unit) {
         if (restoreId != null && mem.restore == restoreId) {
-            mem.restore = null
-            mem.last = null
-            if (runCatching { requester.requestFocus() }.isFailure) {
-                delay(100)
-                runCatching { requester.requestFocus() }
-            }
+            // requestFocus() returns false (it doesn't throw) if the card isn't ready yet:
+            // try again on the next frame, and only clear the memory once it worked,
+            // so the menu can still take focus if it never does.
+            var ok = requester.requestFocus()
+            if (!ok) { withFrameNanos { }; ok = requester.requestFocus() }
+            if (ok) { mem.restore = null; mem.last = null }
         }
     }
     return Modifier.focusRequester(requester)

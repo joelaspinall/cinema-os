@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -31,7 +32,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.joelaspinall.cinemaos.data.Film
-import kotlinx.coroutines.delay
 
 data class Tab(val id: String, val label: String)
 
@@ -97,8 +97,8 @@ fun MainScreen(vm: AppViewModel, tab: String, onTab: (String) -> Unit, open: (Fi
         }
         LaunchedEffect(Unit) {
             if (restoring) {
-                // Give the card a moment; if it is gone, fall back to the menu.
-                delay(800)
+                // Give the card a few frames to take focus; if it is gone, fall back to the menu.
+                repeat(3) { withFrameNanos { } }
                 if (mem.restore == null) return@LaunchedEffect
                 mem.restore = null
                 mem.last = null

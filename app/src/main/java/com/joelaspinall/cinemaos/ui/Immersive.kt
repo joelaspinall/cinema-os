@@ -170,7 +170,7 @@ fun FilmPanel(vm: AppViewModel, film: Film, kicker: String) {
                 scores?.rottenTomatoes?.let { "RT $it" },
                 marks.rating(f)?.let { "Your rating ${stars(it)}" },
             ).joinToString("   ")
-            if (meta.isNotBlank()) Text(meta, style = Type.small.copy(color = Fg.copy(alpha = 0.85f)))
+            if (meta.isNotBlank()) Text(meta, style = Type.small.copy(color = Fg.copy(alpha = 0.85f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Gap(10.dp)
             Text(
                 f.overview ?: details?.film?.overview ?: "",
