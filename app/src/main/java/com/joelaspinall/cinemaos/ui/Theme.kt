@@ -51,9 +51,9 @@ object Type {
     /** Row titles. */
     val h2 = TextStyle(fontFamily = Inter, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Fg, letterSpacing = (-0.2).sp)
     val body = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Fg, lineHeight = 24.sp)
-    val small = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Dim)
+    val small = TextStyle(fontFamily = Inter, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Dim)
     /** Small capitals above a title, e.g. "RECOMMENDED FOR YOU". */
-    val kicker = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Fg.copy(alpha = 0.7f), letterSpacing = 1.6.sp)
+    val kicker = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Fg.copy(alpha = 0.7f), letterSpacing = 1.2.sp)
     /** No colour, so it follows the button's focused/unfocused text colour. */
     val label = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 }

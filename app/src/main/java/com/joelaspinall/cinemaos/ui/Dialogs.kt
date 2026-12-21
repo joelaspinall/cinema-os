@@ -104,7 +104,7 @@ fun FinishDialog(vm: AppViewModel, prompt: FinishPrompt) {
     val film = prompt.pending.film
     val first = remember { FocusRequester() }
     DialogFrame(film.poster) {
-        Text(if (prompt.likelyFinished) "Welcome back" else "Back already?", style = Type.small.copy(fontSize = 16.sp))
+        Text(if (prompt.likelyFinished) "Welcome back" else "Back already?", style = Type.small)
         Gap(6.dp)
         Text(
             if (prompt.likelyFinished) "Did you finish ${film.title}?" else "Did you watch ${film.title}?",
