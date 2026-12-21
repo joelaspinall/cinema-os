@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.joelaspinall.cinemaos.data.Film
+import kotlinx.coroutines.delay
 
 data class Tab(val id: String, val label: String)
 
@@ -49,17 +51,24 @@ fun MainScreen(vm: AppViewModel, tab: String, onTab: (String) -> Unit, open: (Fi
         add(Tab("settings", "Settings"))
     }
     val selectedTab = remember { FocusRequester() }
+    val holder = rememberSaveableStateHolder()
+    val mem = LocalFocusMemory.current
+    // True when a card is about to take focus back, so the menu must not grab it.
+    val restoring = remember { mem.restore != null }
 
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().padding(top = if (tab in HERO_TABS) 0.dp else 96.dp),
         ) {
-            when {
-                tab == "home" -> HomeTab(vm, open, goSettings = { onTab("settings") })
-                tab == "plex" -> PlexTab(vm, open, goSettings = { onTab("settings") })
-                tab.startsWith("svc:") -> BrowseTab(vm, tab.removePrefix("svc:"), open)
-                tab == "search" -> SearchTab(vm, open)
-                tab == "settings" -> SettingsTab(vm)
+            // Each tab keeps its own scroll positions while you are on another tab.
+            holder.SaveableStateProvider(tab) {
+                when {
+                    tab == "home" -> HomeTab(vm, open, goSettings = { onTab("settings") })
+                    tab == "plex" -> PlexTab(vm, open, goSettings = { onTab("settings") })
+                    tab.startsWith("svc:") -> BrowseTab(vm, tab.removePrefix("svc:"), open)
+                    tab == "search" -> SearchTab(vm, open)
+                    tab == "settings" -> SettingsTab(vm)
+                }
             }
         }
 
@@ -86,7 +95,16 @@ fun MainScreen(vm: AppViewModel, tab: String, onTab: (String) -> Unit, open: (Fi
                 }
             }
         }
-        LaunchedEffect(Unit) { runCatching { selectedTab.requestFocus() } }
+        LaunchedEffect(Unit) {
+            if (restoring) {
+                // Give the card a moment; if it is gone, fall back to the menu.
+                delay(800)
+                if (mem.restore == null) return@LaunchedEffect
+                mem.restore = null
+                mem.last = null
+            }
+            runCatching { selectedTab.requestFocus() }
+        }
     }
 }
 

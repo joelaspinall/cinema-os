@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,7 +38,7 @@ fun PlexTab(vm: AppViewModel, open: (Film) -> Unit, goSettings: () -> Unit) {
         return
     }
 
-    var mode by remember { mutableStateOf("overview") } // overview | all | unseen
+    var mode by rememberSaveable { mutableStateOf("overview") } // overview | all | unseen
     var focused by remember { mutableStateOf<Film?>(null) }
     val marks = LocalMarks.current
     val all = plex.library
@@ -44,6 +46,7 @@ fun PlexTab(vm: AppViewModel, open: (Film) -> Unit, goSettings: () -> Unit) {
     if (mode != "overview") {
         Column(Modifier.fillMaxSize().padding(top = 96.dp)) {
             LazyRow(
+                state = rememberLazyListState(),
                 contentPadding = PaddingValues(horizontal = 64.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {

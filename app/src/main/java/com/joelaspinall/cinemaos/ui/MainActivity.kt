@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,10 +53,13 @@ fun Root(vm: AppViewModel) {
     val marks = remember(data) { Marks(data) }
     var stack by remember { mutableStateOf(listOf<Screen>(Screen.Main)) }
     var tab by remember { mutableStateOf("home") }
+    // Keeps the main screen's tab, scroll positions and focus while a film page or prompt covers it.
+    val holder = rememberSaveableStateHolder()
+    val focusMemory = remember { FocusMemory() }
     fun push(s: Screen) { stack = stack + s }
     fun pop() { if (stack.size > 1) stack = stack.dropLast(1) }
 
-    CompositionLocalProvider(LocalMarks provides marks) {
+    CompositionLocalProvider(LocalMarks provides marks, LocalFocusMemory provides focusMemory) {
         Box(Modifier.fillMaxSize().background(Bg)) {
             val finish = vm.finish
             val rate = vm.rate
@@ -64,7 +68,16 @@ fun Root(vm: AppViewModel) {
                 finish != null -> FinishDialog(vm, finish)
                 rate != null -> RateDialog(vm, rate)
                 else -> when (val top = stack.last()) {
-                    Screen.Main -> MainScreen(vm, tab, onTab = { tab = it }, open = { push(Screen.Detail(it)) })
+                    Screen.Main -> {
+                        // Back from a film: the card that was opened gets focus again (see restoreFocus).
+                        remember { focusMemory.restore = focusMemory.last }
+                        holder.SaveableStateProvider("main") {
+                            MainScreen(vm, tab, onTab = { tab = it }, open = {
+                                focusMemory.last = focusMemory.clicked
+                                push(Screen.Detail(it))
+                            })
+                        }
+                    }
                     is Screen.Detail -> DetailScreen(
                         vm, top.film,
                         open = { push(Screen.Detail(it)) },

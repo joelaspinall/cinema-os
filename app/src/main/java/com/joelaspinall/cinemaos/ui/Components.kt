@@ -17,13 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +51,7 @@ import com.joelaspinall.cinemaos.data.Art
 import com.joelaspinall.cinemaos.data.Film
 import com.joelaspinall.cinemaos.data.StoreData
 import com.joelaspinall.cinemaos.data.filmKey
+import kotlinx.coroutines.delay
 
 /** What Joel has seen and how he rated it, worked out once for every poster on screen. */
 class Marks(data: StoreData) {
@@ -71,6 +76,42 @@ class Marks(data: StoreData) {
 
 val LocalMarks = compositionLocalOf { Marks(StoreData()) }
 
+/**
+ * Remembers which card was opened from the main screens, so Back can put focus
+ * back on it. Plain fields on purpose: nothing needs to redraw when they change.
+ */
+class FocusMemory {
+    /** The card that was clicked most recently. */
+    var clicked: String? = null
+    /** The card that was opened from the main screen; cleared once Back gives it focus again. */
+    var last: String? = null
+    /** The card that should take focus as the main screen comes back; cleared once it has. */
+    var restore: String? = null
+}
+
+val LocalFocusMemory = compositionLocalOf { FocusMemory() }
+
+/** Identifies one card: the same film can sit in several rows. */
+fun cardId(row: String, film: Film) = "$row|${film.tmdbId}|${film.plexKey}|${film.key}"
+
+/** Takes focus if this card is the one Back should return to. */
+@Composable
+private fun restoreFocus(restoreId: String?): Modifier {
+    val requester = remember { FocusRequester() }
+    val mem = LocalFocusMemory.current
+    LaunchedEffect(Unit) {
+        if (restoreId != null && mem.restore == restoreId) {
+            mem.restore = null
+            mem.last = null
+            if (runCatching { requester.requestFocus() }.isFailure) {
+                delay(100)
+                runCatching { requester.requestFocus() }
+            }
+        }
+    }
+    return Modifier.focusRequester(requester)
+}
+
 fun stars(r: Double?): String =
     r?.let { "★".repeat(it.toInt()) + if (it % 1.0 != 0.0) "½" else "" } ?: ""
 
@@ -93,14 +134,15 @@ private fun Badge(film: Film, badge: String?, modifier: Modifier) {
 @Composable
 fun PosterCard(
     film: Film, onClick: () -> Unit, width: Dp = 140.dp, badge: String? = null,
-    onFocus: ((Film) -> Unit)? = null,
+    onFocus: ((Film) -> Unit)? = null, restoreId: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width(width)) {
         Tile(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke(film) },
+                .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke(film) }
+                .then(restoreFocus(restoreId)),
             focusedScale = 1.1f,
             outline = true,
         ) {
@@ -129,14 +171,15 @@ fun PosterCard(
 @Composable
 fun LandscapeCard(
     film: Film, onClick: () -> Unit, width: Dp = 320.dp, badge: String? = null,
-    onFocus: ((Film) -> Unit)? = null,
+    onFocus: ((Film) -> Unit)? = null, restoreId: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.width(width)) {
         Tile(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke(film) },
+                .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke(film) }
+                .then(restoreFocus(restoreId)),
             focusedScale = 1.1f,
             outline = true,
         ) {
@@ -176,16 +219,20 @@ fun FilmRow(
     wide: Boolean = true,
     cardWidth: Dp = 320.dp,
 ) {
+    val mem = LocalFocusMemory.current
     Column(Modifier.padding(bottom = 8.dp)) {
         Text(title, style = Type.h2, modifier = Modifier.padding(start = SafeX, bottom = 2.dp))
         Glide(PivotRow) {
             LazyRow(
+                state = rememberLazyListState(),
                 contentPadding = PaddingValues(start = SafeX, end = SafeX, top = 14.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
             items(films, key = { (it.tmdbId?.toString() ?: "") + (it.plexKey ?: "") + it.key }) { f ->
-                if (wide) LandscapeCard(f, onClick = { onOpen(f) }, width = cardWidth, badge = badges(f), onFocus = onFocus)
-                else PosterCard(f, onClick = { onOpen(f) }, badge = badges(f), onFocus = onFocus)
+                val id = cardId(title, f)
+                val click = { mem.clicked = id; onOpen(f) }
+                if (wide) LandscapeCard(f, onClick = click, width = cardWidth, badge = badges(f), onFocus = onFocus, restoreId = id)
+                else PosterCard(f, onClick = click, badge = badges(f), onFocus = onFocus, restoreId = id)
             }
             }
         }

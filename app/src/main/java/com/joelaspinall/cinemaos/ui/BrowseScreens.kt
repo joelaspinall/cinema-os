@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -66,6 +67,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun PosterGrid(films: List<Film>, open: (Film) -> Unit, onNearEnd: (() -> Unit)? = null, badges: (Film) -> String? = { null }) {
     val state = rememberLazyGridState()
+    val mem = LocalFocusMemory.current
     if (onNearEnd != null) {
         LaunchedEffect(state, films.size) {
             snapshotFlow { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
@@ -81,7 +83,8 @@ fun PosterGrid(films: List<Film>, open: (Film) -> Unit, onNearEnd: (() -> Unit)?
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         items(films, key = { (it.tmdbId?.toString() ?: "") + (it.plexKey ?: "") + it.key }) { f ->
-            PosterCard(f, onClick = { open(f) }, width = 140.dp, badge = badges(f))
+            val id = cardId("grid", f)
+            PosterCard(f, onClick = { mem.clicked = id; open(f) }, width = 140.dp, badge = badges(f), restoreId = id)
         }
     }
     }
@@ -123,6 +126,7 @@ fun BrowseTab(vm: AppViewModel, serviceId: String, open: (Film) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         LazyRow(
+            state = rememberLazyListState(),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
